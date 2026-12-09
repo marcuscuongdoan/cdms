@@ -28,7 +28,8 @@ docker compose up -d --build        # postgres, vietful (:8001), cdms (:8000)
 curl localhost:8000/health
 curl -s localhost:8000/admin/status | python3 -m json.tool      # products, changes, poll checkpoint
 curl -s -F file=@products.xlsx localhost:8000/uploads          # Excel upload -> job_id
-docker compose --profile clients up callback-client
+make clients        # webhook events (make spike for a 500 ev/s burst)
+make excel          # generate + upload an Excel file
 ```
 
 ## Tests
@@ -44,5 +45,6 @@ make invariants       # consistency check of a running CDMS
 - [Vietful emulator](docs/vietful-emulator.md)
 - [Change Database & exactly-once apply](docs/change-database.md)
 - [Ingestion: polling, webhook, Excel](docs/ingestion.md)
+- [Emulating clients](docs/clients.md)
 - [Feature status](docs/feature-status.md)
 - [Third-party libraries](docs/third-party.md)

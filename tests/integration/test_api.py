@@ -3,35 +3,8 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 
-import pytest
-import yaml
-
 from tests.excel_helpers import row, write_xlsx, xlsx_bytes
 from tests.integration.fake_vietful import make_product
-
-
-@pytest.fixture()
-def api(dsn, tmp_path, monkeypatch):
-    cfg = {
-        "database": {"dsn": dsn, "pool_min": 1, "pool_max": 10},
-        "vietful": {"base_url": "http://vietful.invalid",
-                    "auth": {"token_url": "http://vietful.invalid/token", "client_id": "x", "client_secret": "y"}},
-        "polling": {"enabled": False},
-        "webhook": {"enabled": True, "max_batch_size": 5, "register_with_vietful": False},
-        "excel_upload": {"enabled": True, "storage_dir": str(tmp_path / "uploads"), "chunk_size": 3,
-                         "resume_interval_seconds": 3600},
-    }
-    p = tmp_path / "config.yaml"
-    p.write_text(yaml.safe_dump(cfg))
-    monkeypatch.setenv("CDMS_CONFIG", str(p))
-    from fastapi.testclient import TestClient
-
-    from app.config import get_settings
-    from app.main import app
-    get_settings.cache_clear()
-    with TestClient(app) as c:
-        yield c
-    get_settings.cache_clear()
 
 
 def evt(pid, eid=None, when=None, **over):

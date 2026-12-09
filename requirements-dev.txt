@@ -1,3 +1,4 @@
 -r vietful_emulator/requirements.txt
 -r cdms/requirements.txt
+-r clients/requirements.txt
 pytest==8.*

@@ -58,6 +58,12 @@ services:
     command: ["python", "callback_client.py"]
     environment:
       CDMS_URL: http://cdms:8000
+      VIETFUL_URL: http://vietful:8001
+      CB_RATE: ${CB_RATE:-20}
+      CB_DURATION: ${CB_DURATION:-30}
+      CB_PHASES: ${CB_PHASES:-}
+      CB_BATCH_SIZE: ${CB_BATCH_SIZE:-1}
+      CB_DUP_RATE: ${CB_DUP_RATE:-0.05}
     depends_on:
       cdms:
         condition: service_healthy

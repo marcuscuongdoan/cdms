@@ -6,3 +6,7 @@ from pathlib import Path
 CDMS_DIR = str(Path(__file__).resolve().parents[1] / "cdms")
 if CDMS_DIR not in sys.path:
     sys.path.append(CDMS_DIR)
+
+CLIENTS_DIR = str(Path(__file__).resolve().parents[1] / "clients")
+if CLIENTS_DIR not in sys.path:
+    sys.path.append(CLIENTS_DIR)

@@ -9,7 +9,7 @@
 | Polling ingestion (full scan, per-page checkpoint, resume, OAuth + retry) | done — `tests/integration/test_polling.py` |
 | Webhook ingestion (single/batch, 2xx after commit, Vietful registration) | done — `tests/integration/test_api.py` |
 | Excel upload ingestion (dedupe by file hash, chunked, resumable) | done — `test_api.py`, `test_excel_resume.py`, `unit/test_excel_parse.py` |
-| Emulating clients | not started |
+| Emulating clients (callback client with rate/spike/dup/retry, Excel generator, upload client) | done — `tests/clients/`, `tests/integration/test_clients_e2e.py` (see `clients.md`) |
 | Failure tests | not started |
 | Spike / concurrent tests | not started |
 

@@ -1,4 +1,4 @@
-.PHONY: up down logs ps clients test test-docker vietful-stats invariants status poll
+.PHONY: up down logs ps clients spike excel excel-vietful test test-docker vietful-stats invariants status poll
 
 up:        ## start postgres + vietful + cdms
 	cp -n .env.example .env || true
@@ -13,8 +13,25 @@ logs:
 ps:
 	docker compose ps
 
-clients:   ## start emulating webhook client
-	docker compose --profile clients up --build callback-client
+ROWS ?= 1000
+# build first, then run (older Compose versions have no `run --build`)
+CLIENT_RUN = docker compose --profile clients build callback-client && docker compose --profile clients run --rm callback-client
+
+clients:   ## run the emulating webhook client (CB_RATE, CB_DURATION, CB_PHASES, CB_DUP_RATE ...)
+	$(CLIENT_RUN)
+
+spike: export CB_PHASES = 10:15,500:10,10:15
+spike: export CB_BATCH_SIZE = 20
+spike:     ## webhook spike: 10 ev/s -> 500 ev/s -> 10 ev/s
+	$(CLIENT_RUN)
+
+excel:     ## generate ROWS fake products as .xlsx and upload it (then upload it again: dedupe)
+	$(CLIENT_RUN) sh -c \
+		"python gen_excel.py --out /tmp/products.xlsx --rows $(ROWS) && python excel_upload_client.py /tmp/products.xlsx /tmp/products.xlsx"
+
+excel-vietful: ## export Vietful's current products to .xlsx and upload (mostly UNCHANGED)
+	$(CLIENT_RUN) sh -c \
+		"python gen_excel.py --out /tmp/vietful.xlsx --from-vietful http://vietful:8001 && python excel_upload_client.py /tmp/vietful.xlsx"
 
 test:      ## run tests in a local venv (pip install -r requirements-dev.txt first)
 	pytest -q
