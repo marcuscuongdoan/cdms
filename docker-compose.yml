@@ -17,8 +17,12 @@ services:
     build: ./vietful_emulator
     restart: always
     env_file: .env
+    environment:
+      VIETFUL_STATE_FILE: /data/vietful_state.json
     ports:
       - "${VIETFUL_PORT:-8001}:8001"
+    volumes:
+      - vietful_data:/data
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
       interval: 5s
@@ -61,3 +65,4 @@ services:
 volumes:
   pgdata:
   uploads:
+  vietful_data:

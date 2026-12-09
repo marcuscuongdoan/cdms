@@ -29,8 +29,15 @@ curl localhost:8000/health
 docker compose --profile clients up callback-client
 ```
 
+## Tests
+
+```bash
+make test-docker      # or: pip install -r requirements-dev.txt && pytest -q
+```
+
 ## Docs
 
 - [Step 0 — API study & scope](docs/00-step0-api-and-scope.md)
+- [Vietful emulator](docs/vietful-emulator.md)
 - [Feature status](docs/feature-status.md)
 - [Third-party libraries](docs/third-party.md)

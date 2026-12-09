@@ -1,0 +1,3 @@
+-r vietful_emulator/requirements.txt
+-r cdms/requirements.txt
+pytest==8.*

@@ -2,3 +2,5 @@ fastapi==0.115.*
 uvicorn[standard]==0.32.*
 faker==33.*
 pydantic==2.*
+httpx==0.27.*
+python-multipart==0.0.*
