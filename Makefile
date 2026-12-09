@@ -1,4 +1,4 @@
-.PHONY: up down logs ps clients test test-docker vietful-stats
+.PHONY: up down logs ps clients test test-docker vietful-stats invariants
 
 up:        ## start postgres + vietful + cdms
 	cp -n .env.example .env || true
@@ -19,9 +19,12 @@ clients:   ## start emulating webhook client
 test:      ## run tests in a local venv (pip install -r requirements-dev.txt first)
 	pytest -q
 
-test-docker: ## run tests in a throwaway python:3.12 container (no local setup needed)
-	docker run --rm -v "$(PWD)":/w -w /w python:3.12-slim \
-		sh -c "pip install -q -r requirements-dev.txt && pytest -q"
+test-docker: ## run ALL tests (unit + emulator + Postgres integration) in containers
+	cp -n .env.example .env || true
+	docker compose --profile test run --rm tests
 
 vietful-stats:
 	curl -s localhost:8001/_admin/stats | python3 -m json.tool
+
+invariants: ## check Change DB consistency (no duplicates / gaps)
+	curl -s localhost:8000/admin/invariants | python3 -m json.tool
