@@ -68,21 +68,30 @@ class CallbackClient:
         self.stats = Counter()
         self.outcomes = Counter()
         self.latencies: list[float] = []
+        self.phase_stats: dict[int, Counter] = {}
+        self.phase_lat: dict[int, list[float]] = {}
 
     async def aclose(self) -> None:
         await self.http.aclose()
 
-    async def send(self, events: list[dict], duplicate: bool = False) -> bool:
+    async def send(self, events: list[dict], duplicate: bool = False, phase: int = 0) -> bool:
         payload = events[0] if len(events) == 1 else events
+        ps = self.phase_stats.setdefault(phase, Counter())
         for attempt in range(self.max_retries + 1):
             t0 = time.perf_counter()
             try:
                 r = await self.http.post(self.url, json=payload)
             except httpx.TransportError as e:
                 self.stats[f"error_{type(e).__name__}"] += 1
+                ps["errors"] += 1
                 r = None
             if r is not None and r.status_code == 200:
-                self.latencies.append(time.perf_counter() - t0)
+                lat = time.perf_counter() - t0
+                self.latencies.append(lat)
+                self.phase_lat.setdefault(phase, []).append(lat)
+                ps["requests_ok"] += 1
+                if not duplicate:
+                    ps["events_acked"] += len(events)
                 self.stats["requests_ok"] += 1
                 self.stats["events_dup_sent" if duplicate else "events_sent"] += len(events)
                 for res in r.json()["results"]:
@@ -93,18 +102,25 @@ class CallbackClient:
                 return False
             if r is not None:
                 self.stats[f"status_{r.status_code}"] += 1
+                ps[f"status_{r.status_code}"] += 1
             if attempt < self.max_retries:
                 self.stats["retries"] += 1
+                ps["retries"] += 1
                 await asyncio.sleep(min(5.0, 0.2 * 2 ** attempt) * random.uniform(0.5, 1.5))
         self.stats["gave_up"] += 1
         return False
 
+    @staticmethod
+    def _pcts(values: list[float]) -> dict:
+        lat = sorted(values)
+        if not lat:
+            return {"p50": None, "p95": None, "p99": None, "max": None, "mean": None}
+        pct = lambda q: round(lat[min(len(lat) - 1, int(q * len(lat)))] * 1000, 1)  # noqa: E731
+        return {"p50": pct(0.5), "p95": pct(0.95), "p99": pct(0.99), "max": round(lat[-1] * 1000, 1),
+                "mean": round(statistics.mean(lat) * 1000, 1)}
+
     def summary(self) -> dict:
-        lat = sorted(self.latencies)
-        pct = (lambda q: round(lat[min(len(lat) - 1, int(q * len(lat)))] * 1000, 1)) if lat else (lambda q: None)
-        return {"stats": dict(self.stats), "outcomes": dict(self.outcomes),
-                "latency_ms": {"p50": pct(0.5), "p95": pct(0.95), "p99": pct(0.99),
-                               "mean": round(statistics.mean(lat) * 1000, 1) if lat else None}}
+        return {"stats": dict(self.stats), "outcomes": dict(self.outcomes), "latency_ms": self._pcts(self.latencies)}
 
 
 async def run(args, transport: httpx.AsyncBaseTransport | None = None) -> dict:
@@ -115,36 +131,47 @@ async def run(args, transport: httpx.AsyncBaseTransport | None = None) -> dict:
     sem = asyncio.Semaphore(args.concurrency)
     tasks: set[asyncio.Task] = set()
 
-    async def fire(batch: list[dict]) -> None:
+    async def fire(batch: list[dict], phase: int) -> None:
         async with sem:
-            ok = await client.send(batch)
+            ok = await client.send(batch, phase=phase)
             if ok and rng.random() < args.dup_rate:
-                await client.send(batch, duplicate=True)
+                await client.send(batch, duplicate=True, phase=phase)
+
+    def launch(batch: list[dict], phase: int) -> None:
+        t = asyncio.create_task(fire(batch, phase))
+        tasks.add(t)
+        t.add_done_callback(tasks.discard)
 
     t_start = time.perf_counter()
-    for rate, secs in phases:
-        tick, owed = 0.1, 0.0
-        phase_end = time.perf_counter() + secs
+    phase_info = []
+    for idx, (rate, secs) in enumerate(phases):
+        tick, owed, generated = 0.1, 0.0, 0
+        p_start = time.perf_counter()
+        phase_end = p_start + secs
         pending: list[dict] = []
         while time.perf_counter() < phase_end:
             owed += rate * tick
             while owed >= 1:
                 pending.append(source.next_event())
+                generated += 1
                 owed -= 1
                 if len(pending) >= args.batch_size:
-                    t = asyncio.create_task(fire(pending))
-                    tasks.add(t)
-                    t.add_done_callback(tasks.discard)
+                    launch(pending, idx)
                     pending = []
             await asyncio.sleep(tick)
         if pending:
-            t = asyncio.create_task(fire(pending))
-            tasks.add(t)
-            t.add_done_callback(tasks.discard)
+            launch(pending, idx)
+        phase_info.append({"target_eps": rate, "seconds": secs, "generated": generated,
+                           "wall_s": round(time.perf_counter() - p_start, 2), "in_flight_at_end": len(tasks)})
     if tasks:
         await asyncio.gather(*tasks)
     await client.aclose()
     result = client.summary()
+    result["phases"] = [
+        {**info, **dict(client.phase_stats.get(i, {})),
+         "acked_eps": round(client.phase_stats.get(i, Counter())["events_acked"] / info["seconds"], 1),
+         "latency_ms": client._pcts(client.phase_lat.get(i, []))}
+        for i, info in enumerate(phase_info)]
     result["elapsed_s"] = round(time.perf_counter() - t_start, 2)
     result["products_modelled"] = len(source.products)
     if getattr(args, "final_state_file", ""):

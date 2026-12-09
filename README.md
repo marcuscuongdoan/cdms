@@ -47,5 +47,6 @@ make invariants       # consistency check of a running CDMS
 - [Ingestion: polling, webhook, Excel](docs/ingestion.md)
 - [Emulating clients](docs/clients.md)
 - [Failure tests](docs/failure-tests.md)
+- [Load tests: spikes & concurrency](docs/load-tests.md)
 - [Feature status](docs/feature-status.md)
 - [Third-party libraries](docs/third-party.md)

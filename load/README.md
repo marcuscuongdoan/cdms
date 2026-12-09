@@ -1,6 +1,9 @@
-# Load / spike tests (step 7)
+# Load / spike tests
 
-Planned: Locust or k6 scenarios
-- webhook spike 10 -> 1000 req/s
-- concurrent: polling + webhook + large Excel upload
-- after each run: invariant SQL checks (no duplicate changes, no double-processed events)
+`run_load.py` — spike & concurrent-ingestion scenarios with metrics and correctness checks.
+See [docs/load-tests.md](../docs/load-tests.md).
+
+```bash
+make load-tests                     # all scenarios -> load/results/report.md
+make load SCENARIO=webhook-spike    # one scenario
+```

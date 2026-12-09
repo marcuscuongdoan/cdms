@@ -11,7 +11,7 @@
 | Excel upload ingestion (dedupe by file hash, chunked, resumable) | done — `test_api.py`, `test_excel_resume.py`, `unit/test_excel_parse.py` |
 | Emulating clients (callback client with rate/spike/dup/retry, Excel generator, upload client) | done — `tests/clients/`, `tests/integration/test_clients_e2e.py` (see `clients.md`) |
 | Failure tests (kill CDMS / Postgres / Vietful, token revocation, whole-host crash, under load) | harness done — results pending (see `failure-tests.md`) |
-| Spike / concurrent tests | not started |
+| Spike / concurrent load tests (webhook spikes, all mechanisms at once, hot-row contention) | done — all scenarios pass correctness checks; numbers and analysis in `load-tests.md` |
 
 ## Not implemented / limitations
 

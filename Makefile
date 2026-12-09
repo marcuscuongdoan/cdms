@@ -1,4 +1,4 @@
-.PHONY: up down logs ps clients spike excel excel-vietful failure-tests failure test test-docker vietful-stats invariants status poll
+.PHONY: load-tests load up down logs ps clients spike excel excel-vietful failure-tests failure test test-docker vietful-stats invariants status poll
 
 up:        ## start postgres + vietful + cdms
 	cp -n .env.example .env || true
@@ -57,3 +57,9 @@ failure-tests: ## all failure scenarios (~15 min, resets the stack!) -> .failure
 
 failure:   ## one failure scenario: make failure SCENARIO=kill-cdms  (see --list)
 	python3 tests/failure/run_failures.py $(SCENARIO)
+
+load-tests: ## spike & concurrent load scenarios (~12 min, resets the stack!) -> load/results/report.md
+	python3 load/run_load.py
+
+load:      ## one load scenario: make load SCENARIO=webhook-spike  (see --list)
+	python3 load/run_load.py $(SCENARIO)
