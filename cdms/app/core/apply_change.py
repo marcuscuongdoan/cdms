@@ -110,15 +110,28 @@ async def apply_change(conn: AsyncConnection, product: dict, source: str,
     return result
 
 
-async def apply_batch(conn: AsyncConnection, items: list[tuple[dict, str | None]], source: str,
-                      observed_at: datetime | None = None) -> list[ApplyResult]:
-    """Apply many (product, event_id) pairs in the caller's transaction.
+@dataclass(frozen=True)
+class ChangeInput:
+    product: dict
+    event_id: str | None = None
+    observed_at: datetime | None = None
 
-    Items are processed in productId order so concurrent batches always take row locks
-    in the same order (no deadlocks between polling / webhook / Excel batches).
+
+async def apply_batch(conn: AsyncConnection, items: list[ChangeInput], source: str) -> list[ApplyResult]:
+    """Apply many inputs in the caller's transaction; results are returned in INPUT order.
+
+    Items are processed sorted by productId so concurrent batches always take row locks in
+    the same order (no deadlocks between polling / webhook / Excel batches). The sort is
+    stable, so several inputs for the same product keep their original relative order
+    (e.g. a later Excel row wins over an earlier one).
     """
-    ordered = sorted(items, key=lambda it: (int(it[0]["productId"]), it[1] or ""))
-    return [await apply_change(conn, p, source, event_id=e, observed_at=observed_at) for p, e in ordered]
+    order = sorted(range(len(items)), key=lambda i: int(items[i].product["productId"]))
+    results: list[ApplyResult | None] = [None] * len(items)
+    for i in order:
+        it = items[i]
+        results[i] = await apply_change(conn, it.product, source, event_id=it.event_id,
+                                        observed_at=it.observed_at)
+    return results  # type: ignore[return-value]
 
 
 async def _insert_change(conn, pid, version, change_type, h, prev_hash, norm, d, source,

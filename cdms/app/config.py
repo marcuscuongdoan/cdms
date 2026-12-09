@@ -23,7 +23,6 @@ class VietfulCfg(BaseModel):
     auth: VietfulAuthCfg
     timeout_seconds: float = 10
     page_size: int = 100
-    fetch_detail: bool = False
 
 
 class PollingCfg(BaseModel):
@@ -34,12 +33,16 @@ class PollingCfg(BaseModel):
 class WebhookCfg(BaseModel):
     enabled: bool = True
     max_batch_size: int = 500
+    register_with_vietful: bool = False
+    callback_url: str = ""
 
 
 class ExcelUploadCfg(BaseModel):
     enabled: bool = True
     storage_dir: str = "/data/uploads"
     chunk_size: int = 500
+    max_file_mb: int = 50
+    resume_interval_seconds: int = 30
 
 
 class RetryCfg(BaseModel):

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.core.apply_change import Outcome, apply_batch, apply_change
+from app.core.apply_change import ChangeInput, Outcome, apply_batch, apply_change
 from app.db.invariants import check_invariants
 
 
@@ -174,7 +174,7 @@ def test_apply_batch_in_one_transaction_no_deadlock(run):
         async def batch(order):
             async with pool.connection() as conn:
                 async with conn.transaction():
-                    return await apply_batch(conn, [(product(pid, color="blue"), None) for pid in order], "polling")
+                    return await apply_batch(conn, [ChangeInput(product(pid, color="blue")) for pid in order], "polling")
         await asyncio.gather(*[batch(list(range(1, 21)) if i % 2 else list(range(20, 0, -1))) for i in range(10)])
         assert len(await rows(pool, "SELECT 1 FROM products_current")) == 20
         assert len(await rows(pool, "SELECT 1 FROM product_changes")) == 20
@@ -203,4 +203,18 @@ def test_db_rejects_duplicate_version_even_without_app_logic(run):
                 await conn.execute(
                     "INSERT INTO product_changes (product_id, version, change_type, content_hash, data, source) "
                     "VALUES (1, 1, 'NEW', repeat('a', 64), '{}', 'polling')")
+    run(t)
+
+
+def test_apply_batch_keeps_input_order_for_same_product(run):
+    async def t(pool):
+        async with pool.connection() as conn:
+            async with conn.transaction():
+                res = await apply_batch(conn, [ChangeInput(product(2, color="red"), "f:10"),
+                                               ChangeInput(product(1)),
+                                               ChangeInput(product(2, color="blue"), "f:9")], "excel")
+        assert [r.product_id for r in res] == [2, 1, 2]           # results in input order
+        assert [r.outcome for r in res] == [Outcome.NEW, Outcome.NEW, Outcome.UPDATE]
+        (data,), = await rows(pool, "SELECT data FROM products_current WHERE product_id=2")
+        assert data["color"] == "blue"                             # later input wins
     run(t)

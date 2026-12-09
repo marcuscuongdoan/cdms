@@ -6,9 +6,18 @@
 | Step 1 — Repo skeleton + Docker Compose | done |
 | Vietful emulator (Faker store, OAuth2, mutator, fault injection, webhook push, admin) | done — tests in `tests/vietful/` (see `vietful-emulator.md`) |
 | DB schema + `apply_change` + invariants | done — tests in `tests/integration/` (see `change-database.md`) |
-| Polling ingestion | not started |
-| Webhook ingestion | not started |
-| Excel upload ingestion | not started |
+| Polling ingestion (full scan, per-page checkpoint, resume, OAuth + retry) | done — `tests/integration/test_polling.py` |
+| Webhook ingestion (single/batch, 2xx after commit, Vietful registration) | done — `tests/integration/test_api.py` |
+| Excel upload ingestion (dedupe by file hash, chunked, resumable) | done — `test_api.py`, `test_excel_resume.py`, `unit/test_excel_parse.py` |
 | Emulating clients | not started |
 | Failure tests | not started |
 | Spike / concurrent tests | not started |
+
+## Not implemented / limitations
+
+| Item | Note |
+|---|---|
+| Product detail enrichment (`GET /Products/{partnerSKU}`) | only `ProductDto` from the list endpoint is tracked |
+| Product deletes | Vietful API has no delete; de-activation is captured as an `isActive` change |
+| Webhook signature (HMAC) | not implemented; webhook endpoint is unauthenticated |
+| Partial Excel updates | every row must contain all ProductDto columns |

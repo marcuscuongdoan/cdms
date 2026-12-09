@@ -1,4 +1,4 @@
-.PHONY: up down logs ps clients test test-docker vietful-stats invariants
+.PHONY: up down logs ps clients test test-docker vietful-stats invariants status poll
 
 up:        ## start postgres + vietful + cdms
 	cp -n .env.example .env || true
@@ -28,3 +28,9 @@ vietful-stats:
 
 invariants: ## check Change DB consistency (no duplicates / gaps)
 	curl -s localhost:8000/admin/invariants | python3 -m json.tool
+
+status:    ## CDMS status (changes by source, poll checkpoint, upload jobs)
+	curl -s localhost:8000/admin/status | python3 -m json.tool
+
+poll:      ## trigger a poll run now
+	curl -s -X POST localhost:8000/admin/poll | python3 -m json.tool

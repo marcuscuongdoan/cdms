@@ -12,7 +12,6 @@ vietful:
     client_secret: dev-secret
   timeout_seconds: 10
   page_size: 100            # PageSize for GET /api/v1/Products (Vietful default is 10)
-  fetch_detail: false       # also call GET /api/v1/Products/{partnerSKU} per product
 
 polling:
   enabled: true
@@ -21,11 +20,16 @@ polling:
 webhook:
   enabled: true
   max_batch_size: 500
+  # register CDMS at Vietful (POST /api/v1/WebhookSubscribers) so Vietful pushes product events
+  register_with_vietful: true
+  callback_url: http://cdms:8000/webhooks/products
 
 excel_upload:
   enabled: true
   storage_dir: /data/uploads
-  chunk_size: 500
+  chunk_size: 500                 # rows per transaction
+  max_file_mb: 50
+  resume_interval_seconds: 30     # pick up pending / interrupted jobs
 
 retry:
   max_attempts: 5

@@ -89,7 +89,7 @@ sender retries on non-2xx/timeout (at-least-once).
 
 - **Language**: Python 3.12 — FastAPI, psycopg 3, APScheduler, httpx, tenacity, openpyxl, Faker.
 - **Tracked snapshot**: `ProductDto` from the list endpoint (cheap: 1 call per page).
-  Detail enrichment (`/Products/{partnerSKU}`, N extra calls) = optional flag, off by default.
+  Detail enrichment (`/Products/{partnerSKU}`, N extra calls) is **not implemented**.
 - **Key**: `productId`.
 - **Change** = normalized `ProductDto` whose SHA-256 differs from the current stored version.
   Types: `NEW`, `UPDATE` (+ field-level diff). Snapshot + diff both stored.
