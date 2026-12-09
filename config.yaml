@@ -1,0 +1,30 @@
+# CDMS configuration (connections, schedules, retry policy)
+database:
+  dsn: postgresql://cdms:cdms@postgres:5432/cdms
+  pool_min: 2
+  pool_max: 20
+
+vietful:
+  base_url: http://vietful:8001
+  api_token: dev-token
+  timeout_seconds: 10
+  page_size: 100
+
+polling:
+  enabled: true
+  interval_seconds: 30
+  batch_size: 100
+
+webhook:
+  enabled: true
+  max_batch_size: 500
+
+excel_upload:
+  enabled: true
+  storage_dir: /data/uploads
+  chunk_size: 500
+
+retry:
+  max_attempts: 5
+  initial_backoff_seconds: 0.5
+  max_backoff_seconds: 30

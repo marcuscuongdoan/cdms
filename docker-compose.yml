@@ -1,0 +1,63 @@
+services:
+  postgres:
+    image: postgres:16
+    restart: always
+    env_file: .env
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  vietful:
+    build: ./vietful_emulator
+    restart: always
+    env_file: .env
+    ports:
+      - "${VIETFUL_PORT:-8001}:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  cdms:
+    build: ./cdms
+    restart: always
+    env_file: .env
+    environment:
+      CDMS_CONFIG: /app/config.yaml
+    ports:
+      - "${CDMS_PORT:-8000}:8000"
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - uploads:/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      vietful:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Emulating clients — run on demand: docker compose --profile clients up
+  callback-client:
+    build: ./clients
+    profiles: ["clients"]
+    command: ["python", "callback_client.py"]
+    environment:
+      CDMS_URL: http://cdms:8000
+    depends_on:
+      cdms:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  uploads:

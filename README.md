@@ -1,0 +1,36 @@
+# CDMS — Change Data Management Service (kSynerX assignment)
+
+Prototype service that captures **only changes** of inventory product data from an
+emulated Vietful Inventory Service via **scheduled polling**, **webhooks** and **Excel
+upload**, stored in PostgreSQL with **exactly-once** (idempotent) semantics.
+
+## Layout
+
+```
+vietful_emulator/   Emulated Vietful Products API (FastAPI + Faker)
+cdms/app/
+  api/              webhook + Excel upload endpoints
+  ingestion/        polling job, Excel processing
+  core/             apply_change (single idempotent write path), hashing
+  db/migrations/    SQL schema
+clients/            EmulatingCallbackClient, Excel generator + upload client
+tests/              unit / integration / failure scenarios
+load/               spike & concurrency tests
+docs/               design docs, feature status, third-party libraries
+config.yaml         connections, schedules, retry policy
+```
+
+## Run
+
+```bash
+cp .env.example .env
+docker compose up -d --build        # postgres, vietful (:8001), cdms (:8000)
+curl localhost:8000/health
+docker compose --profile clients up callback-client
+```
+
+## Docs
+
+- [Step 0 — API study & scope](docs/00-step0-api-and-scope.md)
+- [Feature status](docs/feature-status.md)
+- [Third-party libraries](docs/third-party.md)
