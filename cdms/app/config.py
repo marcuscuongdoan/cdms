@@ -12,17 +12,23 @@ class DatabaseCfg(BaseModel):
     pool_max: int = 20
 
 
+class VietfulAuthCfg(BaseModel):
+    token_url: str
+    client_id: str
+    client_secret: str
+
+
 class VietfulCfg(BaseModel):
     base_url: str
-    api_token: str = ""
+    auth: VietfulAuthCfg
     timeout_seconds: float = 10
     page_size: int = 100
+    fetch_detail: bool = False
 
 
 class PollingCfg(BaseModel):
     enabled: bool = True
     interval_seconds: int = 30
-    batch_size: int = 100
 
 
 class WebhookCfg(BaseModel):

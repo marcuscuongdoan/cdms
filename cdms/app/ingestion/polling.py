@@ -1,7 +1,9 @@
 """Scheduled polling of Vietful (step 4).
 
-Read cursor from sync_checkpoints -> fetch pages updatedFrom cursor -> apply_change per
-product -> advance checkpoint in the SAME transaction.
+GET /api/v1/Products has no updated-since filter and no total count, so each run is a
+FULL SCAN: PageIndex 0..n until a page returns fewer than PageSize items. For each page:
+apply_change per product + advance sync_checkpoints(run_id, last_page) in the SAME
+transaction, so a crashed run resumes from the next page.
 """
 
 

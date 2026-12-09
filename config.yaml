@@ -6,14 +6,17 @@ database:
 
 vietful:
   base_url: http://vietful:8001
-  api_token: dev-token
+  auth:
+    token_url: http://vietful:8001/auth/realms/aad/protocol/openid-connect/token
+    client_id: cdms
+    client_secret: dev-secret
   timeout_seconds: 10
-  page_size: 100
+  page_size: 100            # PageSize for GET /api/v1/Products (Vietful default is 10)
+  fetch_detail: false       # also call GET /api/v1/Products/{partnerSKU} per product
 
 polling:
   enabled: true
-  interval_seconds: 30
-  batch_size: 100
+  interval_seconds: 30      # full scan every run (API has no updated-since filter)
 
 webhook:
   enabled: true
