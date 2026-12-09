@@ -1,4 +1,4 @@
-.PHONY: up down logs ps clients spike excel excel-vietful test test-docker vietful-stats invariants status poll
+.PHONY: up down logs ps clients spike excel excel-vietful failure-tests failure test test-docker vietful-stats invariants status poll
 
 up:        ## start postgres + vietful + cdms
 	cp -n .env.example .env || true
@@ -51,3 +51,9 @@ status:    ## CDMS status (changes by source, poll checkpoint, upload jobs)
 
 poll:      ## trigger a poll run now
 	curl -s -X POST localhost:8000/admin/poll | python3 -m json.tool
+
+failure-tests: ## all failure scenarios (~15 min, resets the stack!) -> .failure-runs/report.md
+	python3 tests/failure/run_failures.py
+
+failure:   ## one failure scenario: make failure SCENARIO=kill-cdms  (see --list)
+	python3 tests/failure/run_failures.py $(SCENARIO)

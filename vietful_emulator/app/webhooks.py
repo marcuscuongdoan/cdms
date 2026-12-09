@@ -5,7 +5,9 @@ returns 2xx or attempts run out. The same eventId is kept on every retry. Option
 duplicate injection (VIETFUL_WEBHOOK_DUP_RATE) re-sends already-delivered events.
 """
 import asyncio
+import json
 import logging
+import os
 import random
 
 import httpx
@@ -23,9 +25,24 @@ class WebhookDispatcher:
         self.stats = {"delivered": 0, "failed_attempts": 0, "dropped": 0, "duplicates_sent": 0}
         self._tasks: list[asyncio.Task] = []
 
+    def _file(self) -> str:
+        return settings.state_file + ".subscribers.json" if settings.state_file else ""
+
+    def load(self) -> None:
+        f = self._file()
+        if f and os.path.exists(f):
+            with open(f, encoding="utf-8") as fh:
+                self.subscribers = list(json.load(fh))
+
     def add(self, endpoint: str) -> None:
         if endpoint not in self.subscribers:
             self.subscribers.append(endpoint)
+            f = self._file()
+            if f:
+                tmp = f + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as fh:
+                    json.dump(self.subscribers, fh)
+                os.replace(tmp, f)
 
     async def start(self, workers: int = 4) -> None:
         self.loop = asyncio.get_running_loop()

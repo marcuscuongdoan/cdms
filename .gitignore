@@ -9,3 +9,4 @@ data/uploads/
 load/results/
 *.xlsx
 !tests/fixtures/*.xlsx
+.failure-runs/

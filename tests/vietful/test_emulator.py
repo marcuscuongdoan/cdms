@@ -96,3 +96,12 @@ def test_state_persists_across_restart(client, auth_headers, tmp_path):
     import json
     state = json.loads((tmp_path / "state.json").read_text())
     assert len(state["products"]) == 28 and state["next_id"] == 29
+
+
+def test_webhook_subscribers_persist(client, auth_headers, tmp_path):
+    r = client.post("/api/v1/WebhookSubscribers", json={"endpoint": "http://cdms:8000/webhooks/products"},
+                    headers=auth_headers)
+    assert r.status_code == 204
+    import json
+    saved = json.loads((tmp_path / "state.json.subscribers.json").read_text())
+    assert saved == ["http://cdms:8000/webhooks/products"]

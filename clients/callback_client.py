@@ -147,6 +147,9 @@ async def run(args, transport: httpx.AsyncBaseTransport | None = None) -> dict:
     result = client.summary()
     result["elapsed_s"] = round(time.perf_counter() - t_start, 2)
     result["products_modelled"] = len(source.products)
+    if getattr(args, "final_state_file", ""):
+        with open(args.final_state_file, "w", encoding="utf-8") as f:
+            json.dump(list(source.products.values()), f)
     return result
 
 
@@ -164,6 +167,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--id-count", type=int, default=5_000, help="size of the product universe")
     ap.add_argument("--max-retries", type=int, default=10)
     ap.add_argument("--seed", type=int, default=int(os.getenv("CB_SEED", 7)))
+    ap.add_argument("--final-state-file", default="", help="write the final product states (JSON) here")
     return ap
 
 

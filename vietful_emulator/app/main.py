@@ -37,6 +37,7 @@ mutator = Mutator(store)
 async def lifespan(app: FastAPI):
     how = store.load_or_seed(settings.seed_products)
     log.info("product store %s: %d products", how, store.count())
+    dispatcher.load()
     await dispatcher.start()
     store.subscribe(dispatcher.on_event)
     mutator.start()
