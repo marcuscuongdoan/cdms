@@ -79,6 +79,12 @@ Generated 2026-12-10 00:33:03
 
 ### Run 2 — faults hit an in-flight poll run and Excel job
 
+Note: three "in flight" cells show impossible values (Excel `row 0/-1` in kill-cdms, poll
+`page -1` in kill-postgres and host-crash) although the harness had confirmed `last_row > 0`
+and `last_page >= 1` before the fault: the column came from a background monitor sample that
+could be seconds old. The harness now takes a synchronous snapshot right before the fault
+(`snapshot_now()`); the PASS results are unaffected.
+
 Generated 2026-12-10 00:59:16
 
 | Scenario         | Faults                                                                | In flight when fault hit                                                                           | Invariants | = Vietful | = Callback client                         | Excel | Result |
